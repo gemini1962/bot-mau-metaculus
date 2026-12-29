@@ -1,0 +1,31 @@
+# Thiết lập của bot mẫu (Bước 3A). Mọi thay đổi phải xong TRƯỚC khi vòng thi mở, không đổi giữa vòng.
+
+# Máy duy nhất được nộp bài thi: ghi đúng tên máy (lệnh `hostname`), hoặc "github-actions" nếu dùng phương án dự phòng.
+# Còn để "chua-dat" thì ở đâu cũng chỉ chạy khu thử.
+contest_host = "chua-dat"
+
+# Giải chính là 33232, mở từ 25/1/2027. Chỉ thêm vào khi tiền đo được cho thấy đủ cho cả hai giải.
+tournaments = ["minibench"]
+test_tournament = "bot-testing-area"
+
+# Người dùng chọn ngày 29/12/2026. Giá mỗi triệu token vào / ra hôm đó: Opus 5.6 là 4 / 20 USD,
+# Sonar là 1 / 1 USD cộng 0,005 USD mỗi lần tìm, Haiku 5.5 là 0,10 / 0,50 USD.
+forecaster = "openrouter/anthropic/claude-opus-5.6"  # đưa ra con số
+runs = 1                                             # số lượt dự đoán mỗi câu
+searcher = "openrouter/perplexity/sonar"             # tìm tin
+helper = "openrouter/anthropic/claude-haiku-5.5"     # tóm tắt tin, đọc con số từ lời giải thích
+max_tokens = 16000                                   # tính cả phần suy luận của mô hình
+timeout_seconds = 300
+
+# Dùng khi khóa sắp hết hạn mức chi hoặc tài khoản hết tiền. Cái trước hỏng thì thử ngay cái sau, trong cùng một lượt.
+free = [
+    "openrouter/z-ai/glm-5.3:free",
+    "openrouter/google/gemma-4-31b-it:free",
+]
+
+max_tries = 3                # một câu lỗi đủ số lần này thì bỏ. Hết tiền, mất mạng, mô hình miễn phí quá tải thì không tính
+max_usd_per_question = 0.40  # một lần làm tiêu quá số này thì không gọi AI thêm cho lần đó
+min_usd_left = 0.50          # khóa còn ít hơn thế này thì chuyển sang mô hình miễn phí, phần còn lại để tìm tin
+search_usd = 0.02            # còn ít hơn thế này thì thôi tìm tin
+test_budget_usd = 2.00       # tổng tiền được tiêu ở khu thử
+test_questions = 4           # số câu nhiều nhất mỗi lượt ở khu thử. Đổi cho một lượt bằng --so-cau

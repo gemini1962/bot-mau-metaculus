@@ -1,0 +1,46 @@
+# Phương án dự phòng khi chưa có VPS. File này được chép sang repo công khai bằng deploy/xuat_github.py.
+name: Bot mẫu
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "7,27,47 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bot-mau
+  cancel-in-progress: false
+
+jobs:
+  mot-luot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: "0.14.0"
+      - run: uv sync --locked --no-dev --no-install-project
+      # Chỉ giữ nhật ký, không giữ bình luận chờ gửi: ai cũng đọc được bộ nhớ tạm của repo công khai
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: data/bot_mau/nhat_ky.jsonl
+          key: nhat-ky-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: nhat-ky-
+      - name: Chạy một lượt
+        run: uv run --no-sync python -m bots.bot_mau
+        env:
+          METACULUS_TOKEN: ${{ secrets.METACULUS_TOKEN }}
+          OPENROUTER_API_KEY_BOT_MAU: ${{ secrets.OPENROUTER_API_KEY_BOT_MAU }}
+      - uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        if: always()
+        with:
+          path: data/bot_mau/nhat_ky.jsonl
+          key: nhat-ky-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Báo cáo
+        if: always()
+        run: uv run --no-sync python -m bots.bot_mau.report >> "$GITHUB_STEP_SUMMARY"
