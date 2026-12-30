@@ -16,7 +16,7 @@ concurrency:
 jobs:
   mot-luot:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 355  # GitHub tắt máy sau 6 giờ
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -31,8 +31,11 @@ jobs:
           path: data/bot_mau/nhat_ky.jsonl
           key: nhat-ky-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: nhat-ky-
-      - name: Chạy một lượt
-        run: uv run --no-sync python -m bots.bot_mau
+      # Lịch của GitHub có lúc bị bỏ nhiều giờ liền, mà câu MiniBench chỉ mở 3 giờ. Vì vậy mỗi lượt tự quét câu mới
+      # 20 phút một lần trong 5 giờ rưỡi. Mốc lịch tới lúc đang chạy thì xếp hàng, chạy ngay khi lượt này xong.
+      - name: Quét câu mới nhiều lần
+        timeout-minutes: 345  # chừa thời gian cất nhật ký
+        run: uv run --no-sync python -m bots.bot_mau.repeat --phut 330 --cach 20
         env:
           METACULUS_TOKEN: ${{ secrets.METACULUS_TOKEN }}
           OPENROUTER_API_KEY_BOT_MAU: ${{ secrets.OPENROUTER_API_KEY_BOT_MAU }}
