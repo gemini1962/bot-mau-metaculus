@@ -32,7 +32,7 @@ jobs:
           key: nhat-ky-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: nhat-ky-
       # Lịch của GitHub có lúc bị bỏ nhiều giờ liền, mà câu MiniBench chỉ mở 3 giờ. Vì vậy mỗi lượt tự quét câu mới
-      # 20 phút một lần trong 5 giờ rưỡi. Mốc lịch tới lúc đang chạy thì xếp hàng, chạy ngay khi lượt này xong.
+      # 20 phút một lần trong 5 giờ rưỡi, rồi tự gọi lượt kế tiếp ở việc bên dưới.
       - name: Quét câu mới nhiều lần
         timeout-minutes: 345  # chừa thời gian cất nhật ký
         run: uv run --no-sync python -m bots.bot_mau.repeat --phut 330 --cach 20
@@ -47,3 +47,26 @@ jobs:
       - name: Báo cáo
         if: always()
         run: uv run --no-sync python -m bots.bot_mau.report >> "$GITHUB_STEP_SUMMARY"
+
+  # Mỗi lượt gọi lượt kế tiếp. Lịch ở trên chỉ còn để dựng lại khi chuỗi đứt. Muốn dừng thì tắt workflow.
+  # Quyền gọi lượt mới chỉ nằm ở đây: việc này không có khóa, không chạy mã trong repo, không đọc gì từ web.
+  goi-luot-sau:
+    needs: mot-luot
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: write
+    steps:
+      - name: Lượt vừa rồi hỏng thì chờ, để không gọi dồn dập
+        if: needs.mot-luot.result != 'success'
+        run: sleep 1200
+      - name: Gọi lượt kế tiếp
+        run: |
+          for lan in 1 2 3 4 5; do
+            if gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/bot-mau.yaml/dispatches" -f ref=main; then exit 0; fi
+            sleep 60
+          done
+          exit 1
+        env:
+          GH_TOKEN: ${{ github.token }}
