@@ -17,13 +17,20 @@ def stop_file(root: Path = ROOT) -> Path:
 def one_at_a_time(path: Path) -> IO[str]:
     """Hai lượt chạy chồng nhau sẽ nộp trùng một câu. Ai tới sau thì gặp BlockingIOError.
 
-    Giữ file trả về tới khi làm xong. Bot kết thúc kiểu gì thì hệ điều hành cũng tự mở khóa. Windows không có khóa này.
+    Giữ file trả về tới khi làm xong. Bot kết thúc kiểu gì thì hệ điều hành cũng tự mở khóa.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     file = path.open("w")
     if os.name == "posix":
         import fcntl
         fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    else:
+        import msvcrt
+        try:
+            msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+        except PermissionError as busy:
+            file.close()
+            raise BlockingIOError(f"{path.name} đang có lượt khác giữ") from busy
     return file
 
 

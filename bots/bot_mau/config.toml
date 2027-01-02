@@ -2,7 +2,7 @@
 
 # Máy duy nhất được nộp bài thi: ghi đúng tên máy (lệnh `hostname`), hoặc "github-actions" nếu dùng phương án dự phòng.
 # Còn để "chua-dat" thì ở đâu cũng chỉ chạy khu thử.
-contest_host = "chua-dat"
+contest_host = "github-actions"
 
 # Giải chính là 33232, mở từ 25/1/2027. Chỉ thêm vào khi tiền đo được cho thấy đủ cho cả hai giải.
 tournaments = ["minibench"]
